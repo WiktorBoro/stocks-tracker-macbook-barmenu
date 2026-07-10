@@ -30,6 +30,21 @@ def test_config_store_round_trip(tmp_path):
     assert reloaded.settings.market_buffer_min == 15
 
 
+def test_fun_settings_round_trip_and_theme_clamp(tmp_path):
+    from stock_tracker.domain.models import AppSettings as S
+    path = tmp_path / "config.json"
+    store = ConfigStore(path)
+    store.load()
+    store.save_settings(S(emoji_reactions=True, price_odometer=True, market_vibe=True, theme="matrix"))
+    reloaded = ConfigStore(path).load().settings
+    assert reloaded.emoji_reactions is True
+    assert reloaded.price_odometer is True
+    assert reloaded.market_vibe is True
+    assert reloaded.theme == "matrix"
+    # unknown theme falls back to system
+    assert S(theme="bogus").clamped().theme == "system"
+
+
 def test_batch_size_round_trips_and_clamps(tmp_path):
     from stock_tracker.domain.models import AppSettings as S, DisplayMode as DM
     path = tmp_path / "config.json"

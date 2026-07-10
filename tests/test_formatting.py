@@ -6,6 +6,7 @@ from stock_tracker.ui.formatting import (
     format_menu_line,
     format_percent,
     format_price,
+    reaction_emoji,
 )
 
 
@@ -43,6 +44,22 @@ def test_format_cell_stale_marker():
 def test_format_cell_no_quote():
     now = time.time()
     assert format_cell(None, _instrument(), now) == "AAPL –"
+
+
+def test_reaction_emoji_scale():
+    assert reaction_emoji(6) == "🚀"
+    assert reaction_emoji(-6) == "💀"
+    assert reaction_emoji(1.5) == "📈"
+    assert reaction_emoji(-1.5) == "📉"
+    assert reaction_emoji(0.05) == "🦀"
+
+
+def test_format_cell_with_emoji_and_price_override():
+    now = time.time()
+    q = Quote(_instrument(), price=313.39, change_percent=6.0, currency="USD", timestamp=now)
+    cell = format_cell(q, _instrument(), now, price_override=999.5, emoji="🚀")
+    assert cell.startswith("🚀 ")
+    assert "999.50" in cell        # uses the override, not the quote price
 
 
 def test_menu_line_colour_dot():

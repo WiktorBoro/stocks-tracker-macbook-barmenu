@@ -136,6 +136,37 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .key-row input { flex: 1; padding: 10px 12px; font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; outline: none; }
 .key-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
 .card a { color: var(--accent); }
+/* fun toggles + theme picker */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.switch-row:last-of-type { border-bottom: 0; }
+.switch-row span { display: flex; flex-direction: column; }
+.switch-row small { color: var(--muted); }
+.switch { appearance: none; -webkit-appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--border); position: relative; cursor: pointer; transition: background .2s; flex: 0 0 auto; }
+.switch:checked { background: var(--accent); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.switch:checked::after { transform: translateX(18px); }
+.theme-row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 12px; }
+.theme-row select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font: inherit; cursor: pointer; }
+
+/* skins — override the CSS variables (win over :root + prefers-color-scheme) */
+:root[data-theme="synthwave"] {
+  --bg: #160f2e; --card: #211a45; --text: #f3e9ff; --muted: #a894d6; --border: #3a2d6b;
+  --accent: #ff43c8; --accent-weak: #3a1d5c; --up: #22e0c0; --down: #ff5c8a;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 0 26px rgba(255,67,200,.16);
+}
+:root[data-theme="matrix"] {
+  --bg: #000500; --card: #041004; --text: #39ff14; --muted: #1f9e1f; --border: #0c3d0c;
+  --accent: #39ff14; --accent-weak: #06240a; --up: #39ff14; --down: #ff3b3b;
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 0 22px rgba(57,255,20,.16);
+}
+:root[data-theme="matrix"] body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+:root[data-theme="amber"] {
+  --bg: #0a0700; --card: #181200; --text: #ffb000; --muted: #a9760a; --border: #3a2a00;
+  --accent: #ffb000; --accent-weak: #241a00; --up: #7fff5e; --down: #ff6a3d;
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 0 22px rgba(255,176,0,.13);
+}
+:root[data-theme="amber"] body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
 .ghost { background: var(--bg); border: 1px solid var(--border); color: var(--text); font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
 .ghost:hover { border-color: var(--accent); }
 .error { color: var(--down); font-size: 13px; margin-top: 8px; }

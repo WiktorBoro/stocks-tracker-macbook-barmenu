@@ -119,10 +119,16 @@ class AppSettings:
     #   "extended" — also show during pre/post-market (extended hours)
     market_filter: str = "always"
     market_buffer_min: float = 30.0
+    # -- optional "fun" toggles ----------------------------------------
+    emoji_reactions: bool = False   # 🚀/📈/🦀/📉/💀 next to each price in the bar
+    price_odometer: bool = False    # roll the price digits to the new value on refresh
+    market_vibe: bool = False       # bull/bear mood meter + a fortune in the dropdown
+    theme: str = "system"           # web settings-UI skin
 
     def clamped(self) -> "AppSettings":
         """Return a copy with values forced into sane ranges."""
         market_filter = self.market_filter if self.market_filter in _MARKET_FILTERS else "always"
+        theme = self.theme if self.theme in _THEMES else "system"
         return AppSettings(
             display_mode=self.display_mode,
             rotate_interval_sec=_clamp(self.rotate_interval_sec, 1.0, 60.0),
@@ -136,10 +142,15 @@ class AppSettings:
             finnhub_api_key=str(self.finnhub_api_key or "").strip(),
             market_filter=market_filter,
             market_buffer_min=_clamp(self.market_buffer_min, 0.0, 180.0),
+            emoji_reactions=bool(self.emoji_reactions),
+            price_odometer=bool(self.price_odometer),
+            market_vibe=bool(self.market_vibe),
+            theme=theme,
         )
 
 
 _MARKET_FILTERS = ("always", "session", "extended")
+_THEMES = ("system", "synthwave", "matrix", "amber")
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:

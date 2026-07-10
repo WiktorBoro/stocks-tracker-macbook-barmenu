@@ -123,6 +123,32 @@
       <p class="muted small">Stocks refresh slower than crypto to avoid Yahoo rate-limits — 20–30s is plenty (prices barely move, and markets are often closed).</p>
     </section>
 
+    <!-- FUN STUFF -------------------------------------------------------->
+    <section class="card">
+      <h2>Fun stuff ✨</h2>
+      <label class="switch-row">
+        <span><strong>Emoji reactions</strong><small>🚀 / 📈 / 🦀 / 📉 / 💀 next to each price in the bar</small></span>
+        <input type="checkbox" id="emoji_reactions" class="switch" />
+      </label>
+      <label class="switch-row">
+        <span><strong>Price odometer</strong><small>Roll the digits to the new price on each refresh</small></span>
+        <input type="checkbox" id="price_odometer" class="switch" />
+      </label>
+      <label class="switch-row">
+        <span><strong>Market vibe</strong><small>🐂/🐻 mood meter + a rotating fortune 🔮 in the dropdown</small></span>
+        <input type="checkbox" id="market_vibe" class="switch" />
+      </label>
+      <div class="theme-row">
+        <label for="theme">Theme <small class="muted">(this page)</small></label>
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="synthwave">Synthwave 🌆</option>
+          <option value="matrix">Matrix 🟩</option>
+          <option value="amber">Amber 🟠</option>
+        </select>
+      </div>
+    </section>
+
     <footer class="muted small">Tip: click the menu-bar item to expand the full list.</footer>
   </main>
 

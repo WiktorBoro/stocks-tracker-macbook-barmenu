@@ -108,6 +108,10 @@ def _serialize(snapshot: ConfigSnapshot) -> dict:
             "finnhub_api_key": s.finnhub_api_key,
             "market_filter": s.market_filter,
             "market_buffer_min": s.market_buffer_min,
+            "emoji_reactions": s.emoji_reactions,
+            "price_odometer": s.price_odometer,
+            "market_vibe": s.market_vibe,
+            "theme": s.theme,
         },
         "watchlist": [
             {
@@ -140,6 +144,10 @@ def _deserialize(raw: dict) -> ConfigSnapshot:
         finnhub_api_key=settings_raw.get("finnhub_api_key", ""),
         market_filter=settings_raw.get("market_filter", "always"),
         market_buffer_min=settings_raw.get("market_buffer_min", 30.0),
+        emoji_reactions=settings_raw.get("emoji_reactions", False),
+        price_odometer=settings_raw.get("price_odometer", False),
+        market_vibe=settings_raw.get("market_vibe", False),
+        theme=settings_raw.get("theme", "system"),
     ).clamped()
 
     watchlist: List[Instrument] = []

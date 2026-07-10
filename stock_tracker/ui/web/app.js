@@ -185,10 +185,19 @@ const SLIDERS = {
   market_buffer_min: { out: "#buffer-out", fmt: (v) => `${v} min` },
 };
 
-const postSettings = debounce(async (changes) => {
+// Merge pending changes so rapid edits to *different* settings aren't dropped
+// (a plain debounce would keep only the last call's payload).
+let pendingSettings = {};
+const flushSettings = debounce(async () => {
+  const changes = pendingSettings;
+  pendingSettings = {};
   try { await api("/api/settings", { body: changes }); setStatus(true); }
   catch (e) { setStatus(false); }
 }, 250);
+function postSettings(changes) {
+  Object.assign(pendingSettings, changes);
+  flushSettings();
+}
 
 function initSettingsInputs() {
   document.querySelectorAll('input[name="mode"]').forEach((radio) => {
@@ -208,6 +217,23 @@ function initSettingsInputs() {
       postSettings({ [id]: Number(input.value) });
     });
   }
+  TOGGLES.forEach((id) => {
+    document.getElementById(id).addEventListener("change", (e) => {
+      postSettings({ [id]: e.target.checked });
+    });
+  });
+  const themeSel = document.getElementById("theme");
+  themeSel.addEventListener("change", () => {
+    applyTheme(themeSel.value);
+    postSettings({ theme: themeSel.value });
+  });
+}
+
+const TOGGLES = ["emoji_reactions", "price_odometer", "market_vibe"];
+
+function applyTheme(theme) {
+  if (!theme || theme === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", theme);
 }
 
 function applyModeVisibility(mode) {
@@ -231,6 +257,10 @@ function renderSettings(s) {
       ? "✓ Finnhub fallback active" : "No key set — using Yahoo only.";
     status.style.color = s.finnhub_configured ? "var(--up)" : "";
   }
+  // Toggles + theme are click-instant → safe to sync anytime.
+  TOGGLES.forEach((id) => { document.getElementById(id).checked = !!s[id]; });
+  document.getElementById("theme").value = s.theme || "system";
+  applyTheme(s.theme);
   // Don't stomp on controls the user is actively dragging.
   if (settingsTouched) return;
   const radio = document.querySelector(`input[name="mode"][value="${s.display_mode}"]`);

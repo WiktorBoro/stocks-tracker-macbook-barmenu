@@ -239,6 +239,10 @@ def _settings_changes(data: dict) -> dict:
         "finnhub_api_key",
         "market_filter",
         "market_buffer_min",
+        "emoji_reactions",
+        "price_odometer",
+        "market_vibe",
+        "theme",
     }
     return {key: value for key, value in data.items() if key in allowed}
 

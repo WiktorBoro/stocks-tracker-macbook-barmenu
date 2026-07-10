@@ -33,8 +33,10 @@ from ..services.quote_store import QuoteStore
 from ..services.settings_service import SettingsService
 from ..services.watchlist_service import WatchlistService
 from .flash import FlashTracker
-from .formatting import format_cell, format_menu_line, tone_for
+from .formatting import format_cell, format_menu_line, reaction_emoji, tone_for
+from .odometer import Odometer
 from .renderers import Segment, TitleRenderer
+from .vibe import fortune_for, vibe_bar, vibe_label
 
 log = logging.getLogger(__name__)
 
@@ -110,8 +112,10 @@ class MenuBarController(rumps.App):
         self._on_quit = on_quit
         self._title_renderer = TitleRenderer()
         self._flash = FlashTracker()
+        self._odometer = Odometer()
         self._menu_version = -1
-        self._last_sig = None  # skip redundant title updates (esp. at 20 fps)
+        self._last_sig = None       # skip redundant title updates (esp. at 20 fps)
+        self._last_vibe_sig = None  # rebuild the menu when the mood/fortune changes
 
         self._rebuild_menu()
 
@@ -142,7 +146,12 @@ class MenuBarController(rumps.App):
                     self._flash.observe(ins.key(), quote.price, quote.timestamp, now)
                 if not instrument_visible(ins, now_utc, settings.market_filter, settings.market_buffer_min):
                     continue
-                text = format_cell(quote, ins, wall)
+                price_override = None
+                if settings.price_odometer and quote is not None:
+                    price_override = self._odometer.value(ins.key(), quote.price, now)
+                emoji = (reaction_emoji(quote.change_percent)
+                         if settings.emoji_reactions and quote is not None else None)
+                text = format_cell(quote, ins, wall, price_override=price_override, emoji=emoji)
                 direction = self._flash.flash_dir(ins.key(), now)
                 tone = ("flash_up" if direction > 0 else "flash_down") if direction != 0 else tone_for(quote)
                 cells.append(Segment(text, tone))
@@ -187,6 +196,16 @@ class MenuBarController(rumps.App):
     def _on_menu_tick(self, _timer) -> None:
         if self._notifier.version != self._menu_version:
             self._rebuild_menu()
+            return
+        # Keep the mood/fortune fresh even without a watchlist/settings change.
+        if self._settings.get().market_vibe and self._vibe_state() != self._last_vibe_sig:
+            self._rebuild_menu()
+
+    def _vibe_state(self):
+        changes = [q.change_percent for q in self._quote_store.snapshot().values()]
+        ups = sum(1 for c in changes if c >= 0)
+        downs = sum(1 for c in changes if c < 0)
+        return ups, downs, fortune_for(time.time())
 
     # -- menu ------------------------------------------------------------
     def _rebuild_menu(self) -> None:
@@ -208,6 +227,17 @@ class MenuBarController(rumps.App):
                 if instrument.key() == settings.primary_key:
                     item.state = 1
                 self.menu.add(item)
+
+        if settings.market_vibe:
+            ups, downs, fortune = self._vibe_state()
+            self._last_vibe_sig = (ups, downs, fortune)
+            emoji, word = vibe_label(ups, downs)
+            self.menu.add(rumps.separator)
+            self.menu.add(rumps.MenuItem(
+                _unique(f"{emoji} {word}   {vibe_bar(ups, downs)}   {ups}↑ {downs}↓", seen)))
+            self.menu.add(rumps.MenuItem(_unique(f"🔮 {fortune}", seen)))
+        else:
+            self._last_vibe_sig = None
 
         self.menu.add(rumps.separator)
 

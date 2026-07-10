@@ -41,15 +41,41 @@ def tone_for(quote: Optional[Quote]) -> str:
     return "up" if quote.change_percent >= 0 else "down"
 
 
-def format_cell(quote: Optional[Quote], instrument: Instrument, now: float) -> str:
-    """A compact menu-bar cell, e.g. ``AAPL 313.39 ▲1.55%``."""
+def reaction_emoji(change_percent: float) -> str:
+    """A playful mood emoji for a daily change."""
+    if change_percent >= 5:
+        return "🚀"
+    if change_percent <= -5:
+        return "💀"
+    if change_percent > 0.1:
+        return "📈"
+    if change_percent < -0.1:
+        return "📉"
+    return "🦀"  # roughly flat → crab market
+
+
+def format_cell(
+    quote: Optional[Quote],
+    instrument: Instrument,
+    now: float,
+    price_override: Optional[float] = None,
+    emoji: Optional[str] = None,
+) -> str:
+    """A compact menu-bar cell, e.g. ``AAPL 313.39 ▲1.55%``.
+
+    ``price_override`` lets the caller show an animated (odometer) price instead
+    of the quote's; ``emoji`` prepends a mood reaction.
+    """
     symbol = instrument.symbol
     if quote is None:
-        return f"{symbol} {FLAT_DASH}"
-    stale = quote.age(now) > STALE_AFTER_SEC
-    text = f"{symbol} {format_price(quote.price)} {format_percent(quote.change_percent)}"
-    if stale:
-        text = f"{text} ·"  # trailing middle dot marks a stale quote
+        text = f"{symbol} {FLAT_DASH}"
+    else:
+        price = quote.price if price_override is None else price_override
+        text = f"{symbol} {format_price(price)} {format_percent(quote.change_percent)}"
+        if quote.age(now) > STALE_AFTER_SEC:
+            text = f"{text} ·"  # trailing middle dot marks a stale quote
+    if emoji:
+        text = f"{emoji} {text}"
     return text
 
 
