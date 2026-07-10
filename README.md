@@ -42,6 +42,22 @@ pip install -r requirements.txt
 python -m stock_tracker
 ```
 
+## Standalone .app + launch at login
+
+To run it as a real app (no terminal), build a `.app` bundle with py2app:
+
+```bash
+./build_app.sh      # -> dist/StockTracker.app  (self-contained, ~34 MB)
+./install_app.sh    # copies it to /Applications and offers launch-at-login
+```
+
+- Built locally, so it is **not** Gatekeeper-quarantined — it just opens.
+- `install_app.sh` sets up a **LaunchAgent** (`~/Library/LaunchAgents/…`) that
+  launches it at every login. Turn it off with:
+  `launchctl unload -w ~/Library/LaunchAgents/com.wiktorboro.stocktracker.plist && rm ~/Library/LaunchAgents/com.wiktorboro.stocktracker.plist`
+- Foolproof alternative for autostart: **System Settings → General → Login Items
+  → (+) → StockTracker.app**.
+
 ## Usage
 
 - **Add / remove instruments:** menu-bar item → *Add / Settings…* opens the

@@ -16,5 +16,8 @@ import warnings
 # first time `requests` is imported. Silence it here — before any submodule
 # pulls in requests — so it never clutters the user's console.
 warnings.filterwarnings("ignore", message=r"urllib3 v2 only supports OpenSSL")
+# In a py2app bundle requests may not detect charset_normalizer; harmless for
+# our JSON APIs (and Yahoo goes through curl_cffi anyway).
+warnings.filterwarnings("ignore", message=r"Unable to find acceptable character detection")
 
 __version__ = "1.0.0"
