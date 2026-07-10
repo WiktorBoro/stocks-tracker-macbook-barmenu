@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StockTracker · Settings</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <script>window.__ST_TOKEN__ = "{{ST_TOKEN}}";</script>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">📈</span>
+        <div>
+          <h1>StockTracker</h1>
+          <p class="muted">Live stocks &amp; crypto in your menu bar</p>
+        </div>
+      </div>
+      <span id="status-dot" class="status-dot" title="Connection status"></span>
+    </header>
+
+    <!-- ADD -------------------------------------------------------------->
+    <section class="card">
+      <h2>Add instrument</h2>
+      <div class="segmented" id="type-toggle" role="tablist">
+        <button class="seg active" data-type="stock" role="tab">Stock</button>
+        <button class="seg" data-type="crypto" role="tab">Crypto</button>
+      </div>
+      <div class="search-wrap">
+        <input id="search" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Search e.g. AAPL, Tesla, BTC…" />
+        <ul id="results" class="results" hidden></ul>
+      </div>
+      <p id="add-error" class="error" hidden></p>
+    </section>
+
+    <!-- WATCHLIST -------------------------------------------------------->
+    <section class="card">
+      <div class="card-head">
+        <h2>Watchlist</h2>
+        <button id="refresh-btn" class="ghost" title="Refresh now">↻ Refresh</button>
+      </div>
+      <ul id="watchlist" class="watchlist"></ul>
+      <p id="watchlist-empty" class="muted" hidden>Nothing tracked yet — add something above.</p>
+    </section>
+
+    <!-- SETTINGS --------------------------------------------------------->
+    <section class="card">
+      <h2>Menu-bar display</h2>
+      <div class="modes" id="modes">
+        <label class="mode"><input type="radio" name="mode" value="rotate" />
+          <span><strong>Rotate</strong><small>One at a time, auto-cycling</small></span></label>
+        <label class="mode"><input type="radio" name="mode" value="batch" />
+          <span><strong>Batch</strong><small>A few at a time, swapped on an interval</small></span></label>
+        <label class="mode"><input type="radio" name="mode" value="ticker" />
+          <span><strong>Ticker</strong><small>News-style scrolling marquee</small></span></label>
+        <label class="mode"><input type="radio" name="mode" value="pinned" />
+          <span><strong>Pinned</strong><small>Only the primary instrument</small></span></label>
+      </div>
+
+      <div class="sliders">
+        <div class="slider-row" data-mode="rotate batch">
+          <label>Switch interval <output id="rotate-out"></output></label>
+          <input id="rotate_interval_sec" type="range" min="1" max="30" step="1" />
+        </div>
+        <div class="slider-row" data-mode="batch">
+          <label>Instruments per page <output id="batch-out"></output></label>
+          <input id="batch_size" type="range" min="1" max="8" step="1" />
+        </div>
+        <div class="slider-row" data-mode="ticker">
+          <label>Ticker speed <output id="speed-out"></output></label>
+          <input id="ticker_speed_cps" type="range" min="1" max="20" step="1" />
+        </div>
+        <div class="slider-row" data-mode="ticker">
+          <label>Ticker width <output id="window-out"></output></label>
+          <input id="ticker_window" type="range" min="16" max="90" step="1" />
+        </div>
+        <div class="slider-row">
+          <label>Crypto refresh <output id="refresh-out"></output></label>
+          <input id="refresh_interval_sec" type="range" min="3" max="60" step="1" />
+        </div>
+      </div>
+    </section>
+
+    <!-- MARKET HOURS ----------------------------------------------------->
+    <section class="card">
+      <h2>Market hours</h2>
+      <p class="muted small">Hide a stock in the menu bar when its exchange is closed
+        (based on the symbol, e.g. <code>UBI.PA</code> → Paris). Crypto is always shown.</p>
+      <div class="modes" id="market-modes">
+        <label class="mode"><input type="radio" name="market" value="always" />
+          <span><strong>Always show</strong><small>Every instrument, around the clock</small></span></label>
+        <label class="mode"><input type="radio" name="market" value="session" />
+          <span><strong>Only during session</strong><small>Hide outside exchange hours (± buffer)</small></span></label>
+        <label class="mode"><input type="radio" name="market" value="extended" />
+          <span><strong>Include pre/post-market</strong><small>Also during extended hours (US)</small></span></label>
+      </div>
+      <div class="slider-row" id="buffer-row">
+        <label>Buffer before open / after close <output id="buffer-out"></output></label>
+        <input id="market_buffer_min" type="range" min="0" max="120" step="5" />
+      </div>
+    </section>
+
+    <!-- STOCK DATA SOURCE ----------------------------------------------->
+    <section class="card">
+      <h2>Stock data source</h2>
+      <p id="stock-source-summary" class="source-live"></p>
+      <p class="muted small">Stocks use Yahoo (no key). Optionally add a free
+        <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub</a>
+        key as an automatic fallback for when Yahoo is rate-limiting. Crypto (Binance) is unaffected.</p>
+      <div class="key-row">
+        <input id="finnhub-key" type="password" autocomplete="off" spellcheck="false"
+               placeholder="Paste Finnhub API key…" />
+        <button id="finnhub-save" class="ghost">Save</button>
+      </div>
+      <p id="finnhub-status" class="muted small"></p>
+      <div class="slider-row" style="margin-top:14px">
+        <label>Stock refresh <output id="stock-refresh-out"></output></label>
+        <input id="stock_refresh_interval_sec" type="range" min="5" max="120" step="5" />
+      </div>
+      <p class="muted small">Stocks refresh slower than crypto to avoid Yahoo rate-limits — 20–30s is plenty (prices barely move, and markets are often closed).</p>
+    </section>
+
+    <footer class="muted small">Tip: click the menu-bar item to expand the full list.</footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
