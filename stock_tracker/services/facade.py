@@ -13,7 +13,8 @@ from typing import Dict, List, Optional
 
 from ..domain.errors import ValidationError
 from ..domain.markets import instrument_phase
-from ..domain.models import AssetType, DisplayMode, Instrument, Quote
+from ..domain.models import AssetType, DisplayMode, Instrument, InvestingLink, Quote
+from .investing_service import InvestingLinkService
 from .notifier import ChangeNotifier
 from ..providers.registry import SearchRegistry
 from .poller import Poller
@@ -33,6 +34,7 @@ class AppFacade:
         search: SearchRegistry,
         poller: Poller,
         notifier: ChangeNotifier,
+        investing: Optional[InvestingLinkService] = None,
     ) -> None:
         self._watchlist = watchlist
         self._settings = settings
@@ -40,6 +42,7 @@ class AppFacade:
         self._search = search
         self._poller = poller
         self._notifier = notifier
+        self._investing = investing
 
     # -- read models -----------------------------------------------------
     @property
@@ -53,7 +56,12 @@ class AppFacade:
         items = []
         for instrument in self._watchlist.list():
             quote = quotes.get(instrument.key())
-            items.append(_instrument_view(instrument, quote, settings.primary_key, now))
+            items.append(
+                _instrument_view(
+                    instrument, quote, settings.primary_key, now,
+                    settings.investing_map.get(instrument.key()),
+                )
+            )
         return {
             "settings": {
                 "display_mode": settings.display_mode.value,
@@ -71,6 +79,9 @@ class AppFacade:
                 ),
                 "market_filter": settings.market_filter,
                 "market_buffer_min": settings.market_buffer_min,
+                "investing_enabled": settings.investing_enabled,
+                "investing_edition": settings.investing_edition,
+                "investing_available": self._investing is not None,
                 "emoji_reactions": settings.emoji_reactions,
                 "price_odometer": settings.price_odometer,
                 "market_vibe": settings.market_vibe,
@@ -132,7 +143,26 @@ class AppFacade:
         if removed and self._settings.get().primary_key == key:
             remaining = self._watchlist.list()
             self._settings.update(primary_key=remaining[0].key() if remaining else None)
+        if removed and self._investing is not None:
+            # Don't leave an orphaned link behind: re-adding the symbol later
+            # should start from a clean slate, not a link the user forgot about.
+            self._investing.unlink(key)
         return removed
+
+    # -- Investing.com links --------------------------------------------
+    def investing_search(self, query: str, limit: int = 8) -> List[dict]:
+        return self._require_investing().search(query, limit=limit)
+
+    def link_investing(self, key: str, ref: str) -> dict:
+        return self._require_investing().link(key, ref)
+
+    def unlink_investing(self, key: str) -> bool:
+        return self._require_investing().unlink(key)
+
+    def _require_investing(self) -> InvestingLinkService:
+        if self._investing is None:
+            raise ValidationError("Investing.com support is not available")
+        return self._investing
 
     def reorder(self, ordered_keys: List[str]) -> None:
         self._watchlist.reorder(ordered_keys)
@@ -157,7 +187,11 @@ class AppFacade:
 
 
 def _instrument_view(
-    instrument: Instrument, quote: Optional[Quote], primary_key: Optional[str], now: datetime
+    instrument: Instrument,
+    quote: Optional[Quote],
+    primary_key: Optional[str],
+    now: datetime,
+    investing: Optional[InvestingLink] = None,
 ) -> dict:
     view = {
         "key": instrument.key(),
@@ -177,6 +211,8 @@ def _instrument_view(
         # Finnhub's free quote has no extended-hours data → this stays False, so
         # the UI can flag that the shown price is the previous regular close.
         "is_extended": bool(quote and quote.market_state in ("PRE", "POST", "POSTPOST")),
+        # The Investing.com listing this instrument is pinned to, if any.
+        "investing": investing.as_dict() if investing is not None else None,
     }
     return view
 

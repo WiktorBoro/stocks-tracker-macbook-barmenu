@@ -143,6 +143,10 @@ class _Handler(BaseHTTPRequestHandler):
                 query = (params.get("q") or [""])[0]
                 asset_type = (params.get("type") or ["stock"])[0]
                 self._send_json(self.facade.search(query, asset_type))
+            elif path == "/api/investing/search":
+                self._guard_token()
+                params = parse_qs(parsed.query)
+                self._send_json(self.facade.investing_search((params.get("q") or [""])[0]))
             else:
                 self._send_json({"error": "not found"}, 404)
         except _Forbidden:
@@ -178,6 +182,12 @@ class _Handler(BaseHTTPRequestHandler):
             elif path == "/api/watchlist/primary":
                 self.facade.set_primary(data.get("key", ""))
                 self._send_json({"ok": True})
+            elif path == "/api/investing/link":
+                link = self.facade.link_investing(data.get("key", ""), data.get("ref", ""))
+                self._send_json({"ok": True, "link": link})
+            elif path == "/api/investing/unlink":
+                self._send_json({"ok": True, "unlinked": self.facade.unlink_investing(
+                    data.get("key", ""))})
             elif path == "/api/settings":
                 settings = self.facade.update_settings(**_settings_changes(data))
                 self._send_json({"ok": True, "settings": settings})
@@ -239,6 +249,10 @@ def _settings_changes(data: dict) -> dict:
         "finnhub_api_key",
         "market_filter",
         "market_buffer_min",
+        # NOTE: investing_map is deliberately absent — links only ever change
+        # through /api/investing/link|unlink, which validate what they store.
+        "investing_enabled",
+        "investing_edition",
         "emoji_reactions",
         "price_odometer",
         "market_vibe",

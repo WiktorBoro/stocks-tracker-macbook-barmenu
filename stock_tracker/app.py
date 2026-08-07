@@ -14,9 +14,11 @@ from .persistence.config_store import ConfigStore
 from .providers.binance import BinanceProvider, BinanceSearchProvider
 from .providers.fallback import FallbackPriceProvider, FallbackSearchProvider
 from .providers.finnhub import FinnhubProvider, FinnhubSearchProvider
+from .providers.investing import InvestingClient, InvestingPriceProvider, InvestingResolver
 from .providers.registry import ProviderRegistry, SearchRegistry
 from .providers.yahoo import YahooClient, YahooFinanceProvider, YahooSearchProvider
 from .services.facade import AppFacade
+from .services.investing_service import InvestingLinkService
 from .services.notifier import ChangeNotifier
 from .services.poller import Poller
 from .services.price_service import PriceService
@@ -47,10 +49,22 @@ def main() -> None:
         return os.environ.get("FINNHUB_API_KEY") or settings.get().finnhub_api_key or ""
 
     yahoo = YahooClient()  # shared cookie/crumb/rate-limit backoff for price + search
+    # Investing.com: real-time prices for the listings the user linked by hand
+    # (Yahoo delays European exchanges by ~15 min). It only ever answers for
+    # linked instruments, so Yahoo still covers the rest — and covers those too
+    # whenever Investing is throttling or a link goes bad.
+    investing_client = InvestingClient(edition=lambda: settings.get().investing_edition)
+    investing_links = InvestingLinkService(
+        InvestingResolver(investing_client), settings, watchlist
+    )
     price_registry = ProviderRegistry(
         {
             AssetType.STOCK: FallbackPriceProvider(
-                [YahooFinanceProvider(client=yahoo), FinnhubProvider(key_getter=stock_api_key)]
+                [
+                    InvestingPriceProvider(investing_client, links=investing_links.links),
+                    YahooFinanceProvider(client=yahoo),
+                    FinnhubProvider(key_getter=stock_api_key),
+                ]
             ),
             AssetType.CRYPTO: BinanceProvider(),
         }
@@ -66,7 +80,11 @@ def main() -> None:
 
     price_service = PriceService(price_registry, quote_store)
     poller = Poller(price_service, watchlist, settings)
-    facade = AppFacade(watchlist, settings, quote_store, search_registry, poller, notifier)
+    investing_links.attach_poller(poller)  # links are created before the poller exists
+    facade = AppFacade(
+        watchlist, settings, quote_store, search_registry, poller, notifier,
+        investing=investing_links,
+    )
 
     # -- presentation ----------------------------------------------------
     # Imported lazily so the heavy AppKit/rumps import only happens when we

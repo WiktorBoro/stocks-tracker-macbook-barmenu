@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .facade import AppFacade
+from .investing_service import InvestingLinkService
 from .notifier import ChangeNotifier
 from .poller import Poller
 from .price_service import PriceService
@@ -12,6 +13,7 @@ from .watchlist_service import WatchlistService
 __all__ = [
     "AppFacade",
     "ChangeNotifier",
+    "InvestingLinkService",
     "Poller",
     "PriceService",
     "QuoteStore",

@@ -17,9 +17,11 @@ from .persistence.config_store import ConfigStore
 from .providers.binance import BinanceProvider, BinanceSearchProvider
 from .providers.fallback import FallbackPriceProvider, FallbackSearchProvider
 from .providers.finnhub import FinnhubProvider, FinnhubSearchProvider
+from .providers.investing import InvestingClient, InvestingPriceProvider, InvestingResolver
 from .providers.registry import ProviderRegistry, SearchRegistry
 from .providers.yahoo import YahooClient, YahooFinanceProvider, YahooSearchProvider
 from .services.facade import AppFacade
+from .services.investing_service import InvestingLinkService
 from .services.notifier import ChangeNotifier
 from .services.poller import Poller
 from .services.price_service import PriceService
@@ -46,10 +48,18 @@ def main() -> None:
         return os.environ.get("FINNHUB_API_KEY") or settings.get().finnhub_api_key or ""
 
     yahoo = YahooClient()
+    investing_client = InvestingClient(edition=lambda: settings.get().investing_edition)
+    investing_links = InvestingLinkService(
+        InvestingResolver(investing_client), settings, watchlist
+    )
     price_registry = ProviderRegistry(
         {
             AssetType.STOCK: FallbackPriceProvider(
-                [YahooFinanceProvider(client=yahoo), FinnhubProvider(key_getter=stock_api_key)]
+                [
+                    InvestingPriceProvider(investing_client, links=investing_links.links),
+                    YahooFinanceProvider(client=yahoo),
+                    FinnhubProvider(key_getter=stock_api_key),
+                ]
             ),
             AssetType.CRYPTO: BinanceProvider(),
         }
@@ -63,7 +73,11 @@ def main() -> None:
         }
     )
     poller = Poller(PriceService(price_registry, quote_store), watchlist, settings)
-    facade = AppFacade(watchlist, settings, quote_store, search_registry, poller, notifier)
+    investing_links.attach_poller(poller)
+    facade = AppFacade(
+        watchlist, settings, quote_store, search_registry, poller, notifier,
+        investing=investing_links,
+    )
 
     server = SettingsServer(facade, port=port)
     poller.start()

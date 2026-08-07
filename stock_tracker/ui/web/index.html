@@ -123,6 +123,39 @@
       <p class="muted small">Stocks refresh slower than crypto to avoid Yahoo rate-limits — 20–30s is plenty (prices barely move, and markets are often closed).</p>
     </section>
 
+    <!-- REAL-TIME (INVESTING.COM) ---------------------------------------->
+    <section class="card">
+      <h2>Real-time prices ⚡</h2>
+      <p class="muted small">Yahoo delays European exchanges by ~15 minutes.
+        Link a stock to its <strong>Investing.com</strong> page (the ⚡ button in the
+        watchlist) and its price comes from there in real time instead — e.g.
+        <code>https://pl.investing.com/equities/ubisoft-chart</code>. Everything you
+        don't link keeps using Yahoo, which also takes over automatically if
+        Investing.com is unreachable.</p>
+      <label class="switch-row">
+        <span><strong>Use Investing.com for linked stocks</strong>
+          <small id="investing-count">No stocks linked yet</small></span>
+        <input type="checkbox" id="investing_enabled" class="switch" />
+      </label>
+      <div class="theme-row">
+        <label for="investing_edition">Edition <small class="muted">(site language)</small></label>
+        <select id="investing_edition">
+          <option value="pl">Polski (pl)</option>
+          <option value="www">Global (www)</option>
+          <option value="uk">UK (uk)</option>
+          <option value="de">Deutsch (de)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="es">Español (es)</option>
+          <option value="it">Italiano (it)</option>
+          <option value="nl">Nederlands (nl)</option>
+          <option value="se">Svenska (se)</option>
+        </select>
+      </div>
+      <p class="muted small">Scraped politely: one small request per linked stock,
+        at most every 15s while its exchange is open (every 5 min when closed),
+        spaced out with jitter and backed off automatically on any refusal.</p>
+    </section>
+
     <!-- FUN STUFF -------------------------------------------------------->
     <section class="card">
       <h2>Fun stuff ✨</h2>

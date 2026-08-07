@@ -5,6 +5,13 @@ from .base import InstrumentSearchProvider, PriceProvider, make_session
 from .binance import BinanceProvider, BinanceSearchProvider
 from .fallback import FallbackPriceProvider, FallbackSearchProvider
 from .finnhub import FinnhubClient, FinnhubProvider, FinnhubSearchProvider
+from .investing import (
+    InvestingClient,
+    InvestingMatch,
+    InvestingPriceProvider,
+    InvestingResolver,
+    PolitePacer,
+)
 from .ratelimit import RateLimitGate
 from .registry import ProviderRegistry, SearchRegistry
 from .yahoo import YahooClient, YahooFinanceProvider, YahooSearchProvider
@@ -20,6 +27,11 @@ __all__ = [
     "FinnhubClient",
     "FinnhubProvider",
     "FinnhubSearchProvider",
+    "InvestingClient",
+    "InvestingMatch",
+    "InvestingPriceProvider",
+    "InvestingResolver",
+    "PolitePacer",
     "RateLimitGate",
     "YahooClient",
     "YahooFinanceProvider",

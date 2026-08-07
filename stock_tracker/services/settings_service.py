@@ -21,8 +21,11 @@ class SettingsService:
 
     def get(self) -> AppSettings:
         with self._lock:
-            # Return a copy so callers can't mutate our internal state.
-            return AppSettings(**vars(self._settings))
+            # Return a copy so callers can't mutate our internal state. The
+            # copy is shallow, so the one container-valued field is copied too.
+            fields = vars(self._settings).copy()
+            fields["investing_map"] = dict(fields.get("investing_map") or {})
+            return AppSettings(**fields)
 
     def update(self, **changes) -> AppSettings:
         with self._lock:

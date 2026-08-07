@@ -91,7 +91,7 @@ p { margin: 0; }
 /* watchlist */
 .watchlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .row {
-  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: auto 1fr auto auto auto auto; align-items: center; gap: 12px;
   padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
 }
 .row .star { background: none; border: 0; cursor: pointer; font-size: 16px; line-height: 1; color: var(--muted); }
@@ -104,10 +104,12 @@ p { margin: 0; }
 .src-yahoo { color: #7c5cff; background: rgba(124,92,255,.14); }
 .src-finnhub { color: #16a34a; background: rgba(22,163,74,.15); }
 .src-binance { color: #b7791f; background: rgba(240,185,11,.16); }
-@media (prefers-color-scheme: dark) { .src-finnhub { color: #22c55e; } .src-binance { color: #f0b90b; } .src-yahoo { color: #a78bfa; } }
+.src-investing { color: #c2410c; background: rgba(234,88,12,.15); }
+@media (prefers-color-scheme: dark) { .src-finnhub { color: #22c55e; } .src-binance { color: #f0b90b; } .src-yahoo { color: #a78bfa; } .src-investing { color: #fb923c; } }
 .source-live { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 .source-live.src-yahoo { color: #7c5cff; }
-@media (prefers-color-scheme: dark) { .source-live.src-yahoo { color: #a78bfa; } }
+.source-live.src-investing { color: #c2410c; }
+@media (prefers-color-scheme: dark) { .source-live.src-yahoo { color: #a78bfa; } .source-live.src-investing { color: #fb923c; } }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
 .row .price { text-align: right; font-variant-numeric: tabular-nums; }
 .row .chg { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; min-width: 74px; }
@@ -116,6 +118,25 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .row .remove { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 17px; padding: 2px 6px; border-radius: 6px; }
 .row .remove:hover { color: var(--down); background: var(--card); }
 .badge { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 1px 5px; margin-left: 6px; }
+
+/* investing.com link panel */
+.row .link-btn { background: none; border: 0; cursor: pointer; font-size: 14px; line-height: 1; color: var(--muted); padding: 2px 5px; border-radius: 6px; opacity: .55; min-width: 26px; }
+.row .link-btn.spacer { display: inline-block; cursor: default; }
+.row .link-btn:hover { opacity: 1; background: var(--card); }
+.row .link-btn.on { opacity: 1; color: #ea580c; }
+.link-row { list-style: none; margin: -4px 0 0; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 10px; }
+.link-row h3 { margin: 0; font-size: 13px; }
+.link-row input {
+  width: 100%; padding: 10px 12px; font: inherit; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 10px; outline: none;
+}
+.link-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+.link-row .hint { color: var(--muted); font-size: 12px; margin: 0; }
+.linked-chip { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 13px; }
+.linked-chip .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linked-chip .who small { color: var(--muted); display: block; }
+.linked-chip button { margin-left: auto; flex: 0 0 auto; }
+.inv-results { position: static; margin: 0; max-height: 210px; background: var(--bg); box-shadow: none; }
 
 /* modes */
 .modes { display: grid; gap: 8px; margin-bottom: 8px; }

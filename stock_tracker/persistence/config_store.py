@@ -108,6 +108,9 @@ def _serialize(snapshot: ConfigSnapshot) -> dict:
             "finnhub_api_key": s.finnhub_api_key,
             "market_filter": s.market_filter,
             "market_buffer_min": s.market_buffer_min,
+            "investing_enabled": s.investing_enabled,
+            "investing_edition": s.investing_edition,
+            "investing_map": {key: link.as_dict() for key, link in s.investing_map.items()},
             "emoji_reactions": s.emoji_reactions,
             "price_odometer": s.price_odometer,
             "market_vibe": s.market_vibe,
@@ -144,6 +147,11 @@ def _deserialize(raw: dict) -> ConfigSnapshot:
         finnhub_api_key=settings_raw.get("finnhub_api_key", ""),
         market_filter=settings_raw.get("market_filter", "always"),
         market_buffer_min=settings_raw.get("market_buffer_min", 30.0),
+        investing_enabled=settings_raw.get("investing_enabled", True),
+        investing_edition=settings_raw.get("investing_edition", "pl"),
+        # ``clamped()`` turns the raw dicts into InvestingLink objects and drops
+        # anything malformed, so no validation is needed here.
+        investing_map=settings_raw.get("investing_map") or {},
         emoji_reactions=settings_raw.get("emoji_reactions", False),
         price_odometer=settings_raw.get("price_odometer", False),
         market_vibe=settings_raw.get("market_vibe", False),
