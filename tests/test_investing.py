@@ -156,6 +156,43 @@ def test_client_sends_edition_headers():
     assert call["headers"]["Accept-Language"].startswith("de-DE")
 
 
+def test_api_calls_carry_xhr_fetch_metadata_not_navigation_metadata():
+    # curl_cffi merges our headers over the impersonated browser's, whose
+    # defaults describe a top-level navigation. Leaving those on a JSON XHR that
+    # also carries an Origin is a combination no browser produces — and is what
+    # got us 403'd. ``None`` means "drop the header curl would have added".
+    client = _client(_Resp(200, {}))
+    client.get_json("https://api.investing.com/x", referer="/equities/ubisoft")
+    headers = client._session.calls[0]["headers"]
+    assert headers["Sec-Fetch-Mode"] == "cors"
+    assert headers["Sec-Fetch-Dest"] == "empty"
+    assert headers["Sec-Fetch-Site"] == "same-site"   # …investing.com → api.investing.com
+    assert headers["Sec-Fetch-User"] is None
+    assert headers["Upgrade-Insecure-Requests"] is None
+
+
+def test_search_posts_are_same_origin():
+    client = _client(_Resp(200, {"quotes": []}))
+    client.post_json("https://pl.investing.com/search/service/searchTopBar", {"search_text": "x"})
+    assert client._session.calls[0]["headers"]["Sec-Fetch-Site"] == "same-origin"
+
+
+def test_page_fetches_stay_a_plain_navigation():
+    # A navigation must not carry a Referer or an Origin: the impersonated
+    # profile announces ``Sec-Fetch-Site: none``, and a referred navigation
+    # would contradict it. We also leave its Accept alone — theirs is the real
+    # browser string, ours would only be a worse approximation.
+    client = _client(_Resp(200, text="<html></html>"))
+    client.get_html("/equities/ubisoft")
+    headers = client._session.calls[0]["headers"]
+    assert "Referer" not in headers
+    assert "Origin" not in headers
+    assert "Accept" not in headers
+    assert "Sec-Fetch-Mode" not in headers            # keep the navigation default
+    assert "domain-id" not in headers                 # that one is for api.investing.com
+    assert headers["Accept-Language"].startswith("pl-PL")
+
+
 def test_client_form_posts_look_like_the_page_s_own_xhr():
     # Without these the site answers 403 — see _headers().
     client = _client(_Resp(200, {"quotes": []}))
@@ -165,14 +202,6 @@ def test_client_form_posts_look_like_the_page_s_own_xhr():
     assert headers["X-Requested-With"] == "XMLHttpRequest"
     assert headers["Content-Type"] == "application/x-www-form-urlencoded"
     assert "domain-id" not in headers          # that one is for api.investing.com
-
-
-def test_client_html_requests_ask_for_html():
-    client = _client(_Resp(200, text="<html></html>"))
-    assert client.get_html("/equities/ubisoft") == "<html></html>"
-    headers = client._session.calls[0]["headers"]
-    assert headers["Accept"].startswith("text/html")
-    assert "domain-id" not in headers
 
 
 def test_client_edition_is_callable_and_falls_back_when_unknown():

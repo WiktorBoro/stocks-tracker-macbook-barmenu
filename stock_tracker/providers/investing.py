@@ -79,6 +79,17 @@ _ACCEPT_LANGUAGE = {
 }
 _DEFAULT_LANGUAGE = "en-US,en;q=0.9"
 
+# Fetch metadata for a page-issued XHR, replacing the impersonated browser's
+# navigation defaults. ``None`` tells curl_cffi to *drop* a header that the
+# impersonation would otherwise add — both of these are navigation-only.
+_XHR_FETCH_HEADERS = {
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-User": None,
+    "Upgrade-Insecure-Requests": None,
+    "Priority": "u=1, i",
+}
+
 # Instrument kinds worth offering when linking (crypto has its own provider).
 _LINKABLE_TYPES = frozenset({"equities", "etfs", "indices", "funds", "commodities"})
 
@@ -186,23 +197,40 @@ class InvestingClient:
         return self.origin + ("/" + path.lstrip("/") if path else "/")
 
     def _headers(self, referer: Optional[str], kind: str) -> dict:
+        """Headers for one request, consistent with the story it tells.
+
+        curl_cffi *merges* what we pass here over the impersonated browser's own
+        defaults (User-Agent, sec-ch-ua, Accept-Encoding, fetch metadata…), so we
+        must only override what genuinely differs — and we must keep the result
+        self-consistent. Its defaults describe a **top-level navigation**
+        (``Sec-Fetch-Mode: navigate``, ``Dest: document``, ``Sec-Fetch-User: ?1``,
+        ``Upgrade-Insecure-Requests: 1``); leaving those on an XHR that also
+        carries an ``Origin`` and asks for JSON is a combination no real browser
+        ever produces, which is precisely what a bot filter looks for.
+        """
         edition = self.edition
-        headers = {
-            "Accept-Language": _ACCEPT_LANGUAGE.get(edition, _DEFAULT_LANGUAGE),
-            "Referer": self.site_url(referer or "/"),
-        }
+        headers = {"Accept-Language": _ACCEPT_LANGUAGE.get(edition, _DEFAULT_LANGUAGE)}
         if kind == "html":
-            headers["Accept"] = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            # Genuinely a top-level navigation, so keep the impersonated
+            # defaults verbatim — including *no* Referer, which is what a
+            # browser sends when a URL is opened directly and is the only thing
+            # consistent with their ``Sec-Fetch-Site: none``.
             return headers
+
+        # Everything below is an XHR the instrument page would have issued.
+        headers.update(_XHR_FETCH_HEADERS)
+        headers["Referer"] = self.site_url(referer or "/")
         headers["Origin"] = self.origin
         if kind == "form":
             # The site's own XHR endpoints 403 anything that doesn't look like
             # the page's own fetch — the XHR marker and the form content type
             # are what make the difference, cookies are not needed.
+            headers["Sec-Fetch-Site"] = "same-origin"   # pl.investing.com → itself
             headers["Accept"] = "application/json, text/javascript, */*; q=0.01"
             headers["X-Requested-With"] = "XMLHttpRequest"
             headers["Content-Type"] = "application/x-www-form-urlencoded"
         else:
+            headers["Sec-Fetch-Site"] = "same-site"     # …→ api.investing.com
             headers["Accept"] = "application/json, text/plain, */*"
             # api.investing.com routes on this; it must match the edition.
             headers["domain-id"] = edition
@@ -233,7 +261,12 @@ class InvestingClient:
     def _request(self, method: str, url: str, params=None, data=None,
                  referer: Optional[str] = None, kind: str = "json"):
         if not self.gate.allowed():
-            raise ThrottledError("backing off from Investing.com")
+            # Say how long, so a user who just clicked "Link" knows whether to
+            # wait five seconds or go and do something else.
+            raise ThrottledError(
+                "Investing.com refused us — backing off, retry in %.0fs"
+                % self.gate.retry_after()
+            )
         generation = self.gate.generation()
         resp = self._send(method, url, params, data, self._headers(referer, kind))
         self._check(resp)
